@@ -1,0 +1,185 @@
+{
+  "schema": "acps-r-pilotdeck-demo-report/v0.1",
+  "version": "0.1.0",
+  "generated_at": "2026-12-26T12:00:00Z",
+  "fixed_now": "2026-12-26T12:00:00Z",
+  "engine": "stub",
+  "counts": {
+    "cases": 4,
+    "allowed": 2,
+    "denied": 2,
+    "masked": 2
+  },
+  "reason_codes": {
+    "CONSENT_MISSING": 1,
+    "CONSENT_REVOKED": 1
+  },
+  "trace_ids": [
+    "demo-pilotdeck-list-allow",
+    "demo-pilotdeck-list-deny",
+    "demo-pilotdeck-brief-allow",
+    "demo-pilotdeck-list-revoked-deny"
+  ],
+  "ledger_verify": {
+    "ok": true,
+    "count": 4,
+    "first_bad_seq": null
+  },
+  "ledger": {
+    "verify": [
+      true,
+      4,
+      null
+    ]
+  },
+  "ledger_file": "audit-ledger.jsonl",
+  "trace_file": "trace.json",
+  "cases_file": "conformance-cases.json",
+  "summary_file": "summary.md",
+  "consent_id": "consent-pilotdeck-001",
+  "actors": {
+    "operator_aic": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+    "agent_aic": "1.2.156.3088.1.1.34C2.478BE1.3GF548.0JTR"
+  },
+  "paths": [
+    {
+      "name": "skills-list-allow",
+      "trace_id": "demo-pilotdeck-list-allow",
+      "binding": "mcp",
+      "capability_id": "pilotdeck.skills.list",
+      "purpose": "skill-discovery",
+      "consent_id": "consent-pilotdeck-001",
+      "allowed": true,
+      "masked": true,
+      "obligations": [
+        "AUDIT",
+        "RETENTION",
+        "MASK"
+      ],
+      "reason_codes": [],
+      "effective_classes": [
+        "internal",
+        "sensitive_personal"
+      ],
+      "audit_seq": 1,
+      "forwarded_payload": {
+        "query": "code",
+        "limit": 2,
+        "contact_phone": "138****8000"
+      },
+      "result": {
+        "count": 1,
+        "items": [
+          {
+            "slug": "code-review",
+            "name": "Code Review",
+            "description": "Review code changes for correctness, clarity, and risk.",
+            "scope": "builtin"
+          }
+        ],
+        "engine": "stub"
+      }
+    },
+    {
+      "name": "skills-list-consent-missing",
+      "trace_id": "demo-pilotdeck-list-deny",
+      "binding": "mcp",
+      "capability_id": "pilotdeck.skills.list",
+      "purpose": "skill-discovery",
+      "consent_id": null,
+      "allowed": false,
+      "masked": false,
+      "obligations": [],
+      "reason_codes": [
+        "CONSENT_MISSING"
+      ],
+      "effective_classes": [
+        "internal",
+        "sensitive_personal"
+      ],
+      "audit_seq": 2,
+      "forwarded_payload": null,
+      "result": null
+    },
+    {
+      "name": "skill-brief-allow",
+      "trace_id": "demo-pilotdeck-brief-allow",
+      "binding": "a2a",
+      "capability_id": "pilotdeck.skill.brief",
+      "purpose": "skill-discovery",
+      "consent_id": "consent-pilotdeck-001",
+      "allowed": true,
+      "masked": true,
+      "obligations": [
+        "AUDIT",
+        "RETENTION",
+        "MASK"
+      ],
+      "reason_codes": [],
+      "effective_classes": [
+        "internal",
+        "sensitive_personal"
+      ],
+      "audit_seq": 3,
+      "forwarded_payload": {
+        "messageId": "92b7061255074da3861a2cd7a74db3e8",
+        "role": "ROLE_USER",
+        "parts": [
+          {
+            "data": {
+              "slug": "code-review",
+              "contact_phone": "138****8000"
+            }
+          }
+        ]
+      },
+      "result": {
+        "kind": "message",
+        "messageId": "529d34f66c614e6693485618616b1f53",
+        "role": "ROLE_AGENT",
+        "parts": [
+          {
+            "data": {
+              "found": true,
+              "skill": {
+                "slug": "code-review",
+                "name": "Code Review",
+                "description": "Review code changes for correctness, clarity, and risk.",
+                "scope": "builtin"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "skills-list-consent-revoked",
+      "trace_id": "demo-pilotdeck-list-revoked-deny",
+      "binding": "mcp",
+      "capability_id": "pilotdeck.skills.list",
+      "purpose": "skill-discovery",
+      "consent_id": "consent-pilotdeck-001",
+      "allowed": false,
+      "masked": false,
+      "obligations": [],
+      "reason_codes": [
+        "CONSENT_REVOKED"
+      ],
+      "effective_classes": [
+        "internal",
+        "sensitive_personal"
+      ],
+      "audit_seq": 4,
+      "forwarded_payload": null,
+      "result": null
+    }
+  ],
+  "boundaries": [
+    "全部数据为合成数据（含合成手机号），不是真实用户信息，也不是本机 PilotDeck 真实技能目录的复制。",
+    "下游为进程内 StubPilotDeck 桩（engine=stub），不访问外网、不调用本机 PilotDeck 服务；不是真实 Agent 调用。",
+    "本 demo 为演示级参考实现，非生产系统，非合规认证（不构成合规认证）；未验证真实 Agent、真实 A2A HTTP/SSE 或真实 LLM。",
+    "conformance-cases.json 为独立 oracle 复核保留合成请求快照（含合成手机号），其余证据文件不含原始手机号。",
+    "审计账本只写摘要/分级/决定，不含原始载荷；本地 SM3 哈希链无法独自发现整链重写或尾部截断。",
+    "live-smoke 仅只读探测 GET /health 与 POST /api/skills/list；令牌只从环境变量 PILOTDECK_TOKEN 读取，不写入任何输出。"
+  ]
+}

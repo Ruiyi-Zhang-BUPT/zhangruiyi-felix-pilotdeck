@@ -1,0 +1,265 @@
+{
+  "schema": "acps-r-conformance/v0.1",
+  "cases": [
+    {
+      "case_id": "demo-pilotdeck-list-allow",
+      "capability": {
+        "id": "pilotdeck.skills.list",
+        "title": "pilotdeck.skills.list",
+        "description": "PilotDeck 技能目录（技能发现）：按可选 query 过滤本机技能，返回精简后的 slug、name、description、scope。",
+        "binding": "mcp",
+        "input_fields": [
+          "query",
+          "limit",
+          "contact_phone"
+        ],
+        "allowed_purposes": [
+          "skill-discovery"
+        ],
+        "max_data_class": "sensitive_personal",
+        "allow_raw_sensitive": false,
+        "retention_days": 30
+      },
+      "actor_state": "active",
+      "consent": {
+        "consent_id": "consent-pilotdeck-001",
+        "subject": "operator",
+        "grantee": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_ids": [
+          "pilotdeck.skills.list",
+          "pilotdeck.skill.brief"
+        ],
+        "purposes": [
+          "skill-discovery"
+        ],
+        "data_classes": [
+          "internal",
+          "sensitive_personal"
+        ],
+        "allow_raw": false,
+        "expires_at": "2027-12-31T23:59:59Z",
+        "revoked": false,
+        "issuer": ""
+      },
+      "request": {
+        "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_id": "pilotdeck.skills.list",
+        "purpose": "skill-discovery",
+        "declared_classes": [
+          "internal"
+        ],
+        "payload": {
+          "query": "code",
+          "limit": 2,
+          "contact_phone": "13800138000"
+        },
+        "consent_id": "consent-pilotdeck-001",
+        "trace_id": "demo-pilotdeck-list-allow"
+      },
+      "now": "2026-12-26T12:00:00Z",
+      "observed": {
+        "allowed": true,
+        "reason_codes": [],
+        "obligations": [
+          "AUDIT",
+          "RETENTION",
+          "MASK"
+        ],
+        "effective_classes": [
+          "internal",
+          "sensitive_personal"
+        ]
+      }
+    },
+    {
+      "case_id": "demo-pilotdeck-list-deny",
+      "capability": {
+        "id": "pilotdeck.skills.list",
+        "title": "pilotdeck.skills.list",
+        "description": "PilotDeck 技能目录（技能发现）：按可选 query 过滤本机技能，返回精简后的 slug、name、description、scope。",
+        "binding": "mcp",
+        "input_fields": [
+          "query",
+          "limit",
+          "contact_phone"
+        ],
+        "allowed_purposes": [
+          "skill-discovery"
+        ],
+        "max_data_class": "sensitive_personal",
+        "allow_raw_sensitive": false,
+        "retention_days": 30
+      },
+      "actor_state": "active",
+      "consent": null,
+      "request": {
+        "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_id": "pilotdeck.skills.list",
+        "purpose": "skill-discovery",
+        "declared_classes": [
+          "internal"
+        ],
+        "payload": {
+          "query": "code",
+          "limit": 2,
+          "contact_phone": "13800138000"
+        },
+        "consent_id": null,
+        "trace_id": "demo-pilotdeck-list-deny"
+      },
+      "now": "2026-12-26T12:00:00Z",
+      "observed": {
+        "allowed": false,
+        "reason_codes": [
+          "CONSENT_MISSING"
+        ],
+        "obligations": [],
+        "effective_classes": [
+          "internal",
+          "sensitive_personal"
+        ]
+      }
+    },
+    {
+      "case_id": "demo-pilotdeck-brief-allow",
+      "capability": {
+        "id": "pilotdeck.skill.brief",
+        "title": "PilotDeck 技能简介",
+        "description": "PilotDeck 技能简介：按精确 slug 返回技能的名称、描述与 scope。",
+        "binding": "a2a",
+        "input_fields": null,
+        "allowed_purposes": [
+          "skill-discovery"
+        ],
+        "max_data_class": "sensitive_personal",
+        "allow_raw_sensitive": false,
+        "retention_days": 30
+      },
+      "actor_state": "active",
+      "consent": {
+        "consent_id": "consent-pilotdeck-001",
+        "subject": "operator",
+        "grantee": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_ids": [
+          "pilotdeck.skills.list",
+          "pilotdeck.skill.brief"
+        ],
+        "purposes": [
+          "skill-discovery"
+        ],
+        "data_classes": [
+          "internal",
+          "sensitive_personal"
+        ],
+        "allow_raw": false,
+        "expires_at": "2027-12-31T23:59:59Z",
+        "revoked": false,
+        "issuer": ""
+      },
+      "request": {
+        "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_id": "pilotdeck.skill.brief",
+        "purpose": "skill-discovery",
+        "declared_classes": [
+          "internal"
+        ],
+        "payload": {
+          "messageId": "92b7061255074da3861a2cd7a74db3e8",
+          "role": "ROLE_USER",
+          "parts": [
+            {
+              "data": {
+                "slug": "code-review",
+                "contact_phone": "13800138000"
+              }
+            }
+          ]
+        },
+        "consent_id": "consent-pilotdeck-001",
+        "trace_id": "demo-pilotdeck-brief-allow"
+      },
+      "now": "2026-12-26T12:00:00Z",
+      "observed": {
+        "allowed": true,
+        "reason_codes": [],
+        "obligations": [
+          "AUDIT",
+          "RETENTION",
+          "MASK"
+        ],
+        "effective_classes": [
+          "internal",
+          "sensitive_personal"
+        ]
+      }
+    },
+    {
+      "case_id": "demo-pilotdeck-list-revoked-deny",
+      "capability": {
+        "id": "pilotdeck.skills.list",
+        "title": "pilotdeck.skills.list",
+        "description": "PilotDeck 技能目录（技能发现）：按可选 query 过滤本机技能，返回精简后的 slug、name、description、scope。",
+        "binding": "mcp",
+        "input_fields": [
+          "query",
+          "limit",
+          "contact_phone"
+        ],
+        "allowed_purposes": [
+          "skill-discovery"
+        ],
+        "max_data_class": "sensitive_personal",
+        "allow_raw_sensitive": false,
+        "retention_days": 30
+      },
+      "actor_state": "active",
+      "consent": {
+        "consent_id": "consent-pilotdeck-001",
+        "subject": "operator",
+        "grantee": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_ids": [
+          "pilotdeck.skills.list",
+          "pilotdeck.skill.brief"
+        ],
+        "purposes": [
+          "skill-discovery"
+        ],
+        "data_classes": [
+          "internal",
+          "sensitive_personal"
+        ],
+        "allow_raw": false,
+        "expires_at": "2027-12-31T23:59:59Z",
+        "revoked": true,
+        "issuer": ""
+      },
+      "request": {
+        "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+        "capability_id": "pilotdeck.skills.list",
+        "purpose": "skill-discovery",
+        "declared_classes": [
+          "internal"
+        ],
+        "payload": {
+          "query": "code",
+          "limit": 2,
+          "contact_phone": "13800138000"
+        },
+        "consent_id": "consent-pilotdeck-001",
+        "trace_id": "demo-pilotdeck-list-revoked-deny"
+      },
+      "now": "2026-12-26T12:00:00Z",
+      "observed": {
+        "allowed": false,
+        "reason_codes": [
+          "CONSENT_REVOKED"
+        ],
+        "obligations": [],
+        "effective_classes": [
+          "internal",
+          "sensitive_personal"
+        ]
+      }
+    }
+  ]
+}

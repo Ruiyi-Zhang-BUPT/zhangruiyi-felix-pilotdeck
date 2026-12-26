@@ -1,0 +1,40 @@
+{
+  "schema": "acps-r-pilotdeck-live-smoke/v0.1",
+  "at": "2026-12-26T03:37:06Z",
+  "base_url": "http://127.0.0.1:3001",
+  "reachable": true,
+  "degraded": false,
+  "health": {
+    "status": "ok",
+    "timestamp": "2026-12-26T03:37:06.795Z",
+    "installMode": "npm",
+    "instanceId": "7cdcf8c5-ea6c-4382-8edc-e6ffd4378f3f",
+    "startedAt": "2026-12-26T01:49:43.155Z",
+    "pid": 1189
+  },
+  "skills": {
+    "count": 3,
+    "sample": [
+      {
+        "slug": "audio-transcription",
+        "name": "audio-transcription",
+        "description": "Transcribe a project-local audio recording, generate subtitles, analyze a recording, or produce meeting notes from audio using local FunASR.",
+        "scope": "builtin"
+      },
+      {
+        "slug": "browser-use",
+        "name": "browser-use",
+        "description": "Use PilotDeck's browser-use plugin for browser automation, screenshots, form filling, and web UI checks.",
+        "scope": "builtin"
+      },
+      {
+        "slug": "diagram-maker",
+        "name": "diagram-maker",
+        "description": "Create SVG/HTML or Excalidraw diagrams for concepts, architecture, flows, and whiteboards.",
+        "scope": "builtin"
+      }
+    ],
+    "http_status": 200
+  },
+  "note": "PILOTDECK_TOKEN is set; /api/skills/list succeeded (query=\"\", limit=3)."
+}

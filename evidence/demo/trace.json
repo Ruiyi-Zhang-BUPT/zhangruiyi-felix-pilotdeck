@@ -1,0 +1,116 @@
+{
+  "demo-pilotdeck-list-allow": [
+    {
+      "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+      "binding": "mcp",
+      "capability_id": "pilotdeck.skills.list",
+      "consent_id": "consent-pilotdeck-001",
+      "data_classes": [
+        "internal",
+        "sensitive_personal"
+      ],
+      "decision": "allow",
+      "event_type": "interaction.decision",
+      "forwarded_digest": "06cefd064b1a8c747b20482e2e34b043345f41a38d506fe703d4f7cfe5b3c1b8",
+      "hash": "385d5195764b89a26ec09d615c7e88632d1ad94456031f3f9926b8b480683cac",
+      "masked": true,
+      "obligations": [
+        "AUDIT",
+        "RETENTION",
+        "MASK"
+      ],
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "purpose": "skill-discovery",
+      "reasons": [],
+      "request_digest": "52a1b41bddbecce56ddd9d5a84a6dfd96f5dd59477badc4f37d6a53b10003e50",
+      "seq": 1,
+      "trace_id": "demo-pilotdeck-list-allow",
+      "ts": "2026-12-26T03:37:42Z"
+    }
+  ],
+  "demo-pilotdeck-list-deny": [
+    {
+      "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+      "binding": "mcp",
+      "capability_id": "pilotdeck.skills.list",
+      "consent_id": null,
+      "data_classes": [
+        "internal",
+        "sensitive_personal"
+      ],
+      "decision": "deny",
+      "event_type": "interaction.decision",
+      "forwarded_digest": null,
+      "hash": "c3e9ee62c5517e30880c0665098a271bab6ba305300c98ddc1c5ab08e8102a9f",
+      "masked": false,
+      "obligations": [],
+      "prev_hash": "385d5195764b89a26ec09d615c7e88632d1ad94456031f3f9926b8b480683cac",
+      "purpose": "skill-discovery",
+      "reasons": [
+        "CONSENT_MISSING"
+      ],
+      "request_digest": "52a1b41bddbecce56ddd9d5a84a6dfd96f5dd59477badc4f37d6a53b10003e50",
+      "seq": 2,
+      "trace_id": "demo-pilotdeck-list-deny",
+      "ts": "2026-12-26T03:37:42Z"
+    }
+  ],
+  "demo-pilotdeck-brief-allow": [
+    {
+      "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+      "binding": "a2a",
+      "capability_id": "pilotdeck.skill.brief",
+      "consent_id": "consent-pilotdeck-001",
+      "data_classes": [
+        "internal",
+        "sensitive_personal"
+      ],
+      "decision": "allow",
+      "event_type": "interaction.decision",
+      "forwarded_digest": "d9cacb4aa6b81c99d31a28598dcfae2f0cf8e99e0d1741aa71bb5cc435119b55",
+      "hash": "978d4906112c4dce5a94eb1779d822c0458fac8905c5d7230895c25f92380018",
+      "masked": true,
+      "message_id": "92b7061255074da3861a2cd7a74db3e8",
+      "obligations": [
+        "AUDIT",
+        "RETENTION",
+        "MASK"
+      ],
+      "prev_hash": "c3e9ee62c5517e30880c0665098a271bab6ba305300c98ddc1c5ab08e8102a9f",
+      "purpose": "skill-discovery",
+      "reasons": [],
+      "request_digest": "e20582135e84f1635709011da7aac65dd91acaafb1145a9835fafc236018ba43",
+      "seq": 3,
+      "task_id": null,
+      "trace_id": "demo-pilotdeck-brief-allow",
+      "ts": "2026-12-26T03:37:42Z"
+    }
+  ],
+  "demo-pilotdeck-list-revoked-deny": [
+    {
+      "actor": "1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ",
+      "binding": "mcp",
+      "capability_id": "pilotdeck.skills.list",
+      "consent_id": "consent-pilotdeck-001",
+      "data_classes": [
+        "internal",
+        "sensitive_personal"
+      ],
+      "decision": "deny",
+      "event_type": "interaction.decision",
+      "forwarded_digest": null,
+      "hash": "4e395c1d65298ac1d65767f8b1c5066666a8793c846bed4f01c098620c4721e7",
+      "masked": false,
+      "obligations": [],
+      "prev_hash": "978d4906112c4dce5a94eb1779d822c0458fac8905c5d7230895c25f92380018",
+      "purpose": "skill-discovery",
+      "reasons": [
+        "CONSENT_REVOKED"
+      ],
+      "request_digest": "52a1b41bddbecce56ddd9d5a84a6dfd96f5dd59477badc4f37d6a53b10003e50",
+      "seq": 4,
+      "trace_id": "demo-pilotdeck-list-revoked-deny",
+      "ts": "2026-12-26T03:37:42Z"
+    }
+  ]
+}

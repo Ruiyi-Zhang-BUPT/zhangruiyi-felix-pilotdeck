@@ -1,0 +1,7 @@
+{
+  "schema": "acps-oracle-verify-ledger/v0.1",
+  "ok": true,
+  "count": 4,
+  "first_bad_seq": null,
+  "ledger": "/Users/likeruiyi/Documents/deepseek-harness/default-workspace/.worktrees/zhangruiyi-felix-pilotdeck/t03/evidence/demo/audit-ledger.jsonl"
+}
