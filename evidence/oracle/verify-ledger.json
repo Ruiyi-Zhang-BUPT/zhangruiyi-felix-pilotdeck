@@ -3,5 +3,5 @@
   "ok": true,
   "count": 4,
   "first_bad_seq": null,
-  "ledger": "/Users/likeruiyi/Documents/deepseek-harness/default-workspace/zhangruiyi-felix-acps-program/zhangruiyi-felix-pilotdeck/evidence/demo/audit-ledger.jsonl"
+  "ledger": "zhangruiyi-felix-pilotdeck/evidence/demo/audit-ledger.jsonl"
 }
