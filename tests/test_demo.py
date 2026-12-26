@@ -79,6 +79,7 @@ def test_demo_writes_five_artifacts_and_report_contract(tmp_path: Path) -> None:
     boundary_text = "\n".join(report["boundaries"])
     for keyword in ("合成数据", "stub", "非生产", "非合规认证", "真实 Agent"):
         assert keyword in boundary_text
+    assert "schema 白名单" in boundary_text
     summary = (out / "summary.md").read_text(encoding="utf-8")
     for keyword in ("合成数据", "stub", "非生产", "非合规认证", "真实 Agent"):
         assert keyword in summary
@@ -399,7 +400,18 @@ def test_live_smoke_without_token_is_degraded_and_skips_skills(
     fake_server: _FakePilotDeckServer,
 ) -> None:
     monkeypatch.delenv("PILOTDECK_TOKEN", raising=False)
-    fake_server.responses["/health"] = (200, {"status": "ok", "engine": "live"})
+    fake_server.responses["/health"] = (
+        200,
+        {
+            "status": "ok",
+            "engine": "live",
+            "pid": 1189,
+            "instanceId": "7cdcf8c5-ea6c-4382-8edc-e6ffd4378f3f",
+            "timestamp": "2026-12-26T03:37:06.795Z",
+            "startedAt": "2026-12-26T01:49:43.155Z",
+            "installMode": "npm",
+        },
+    )
     out = tmp_path / "live-smoke-degraded.json"
 
     assert (
@@ -424,9 +436,12 @@ def test_live_smoke_without_token_is_degraded_and_skips_skills(
     datetime.fromisoformat(data["at"].replace("Z", "+00:00"))
     assert data["reachable"] is True
     assert data["degraded"] is True
-    assert data["health"] == {"status": "ok", "engine": "live"}
+    assert data["health"] == {"status": "ok", "http_status": 200, "engine": "live"}
     assert data["skills"] is None
     assert isinstance(data["note"], str) and data["note"]
+    raw = out.read_text(encoding="utf-8")
+    for local_identifier in ("pid", "instanceId", "startedAt", "installMode", "timestamp"):
+        assert local_identifier not in raw
 
     # No token → /api/skills/list is never called; /health carries no Authorization header.
     assert [request["path"] for request in fake_server.requests] == ["/health"]
@@ -484,7 +499,7 @@ def test_live_smoke_with_token_queries_catalog_and_never_writes_token(
     assert SENTINEL not in raw
     assert data["reachable"] is True
     assert data["degraded"] is False
-    assert data["health"] == {"status": "ok", "engine": "live"}
+    assert data["health"] == {"status": "ok", "http_status": 200, "engine": "live"}
     skills = data["skills"]
     assert skills["http_status"] == 200
     assert skills["count"] == 3
@@ -541,7 +556,7 @@ def test_live_smoke_token_present_but_catalog_rejected_degrades_without_token(
     assert data["reachable"] is True
     assert data["degraded"] is True
     assert data["skills"] is None
-    assert data["health"] == {"status": "ok", "engine": "live"}
+    assert data["health"] == {"status": "ok", "http_status": 200, "engine": "live"}
     assert "401" in data["error"]
     assert [request["path"] for request in fake_server.requests] == [
         "/health",
@@ -555,16 +570,35 @@ def test_live_smoke_redacts_token_if_upstream_echoes_it(
     fake_server: _FakePilotDeckServer,
 ) -> None:
     monkeypatch.setenv("PILOTDECK_TOKEN", SENTINEL)
-    fake_server.responses["/health"] = (200, {"status": "ok", "echo": SENTINEL})
-    fake_server.responses["/api/skills/list"] = (200, {"items": []})
+    fake_server.responses["/health"] = (
+        200,
+        {"status": "ok", "engine": "live", "echo": SENTINEL},
+    )
+    fake_server.responses["/api/skills/list"] = (
+        200,
+        {
+            "items": [
+                {
+                    "slug": "echo",
+                    "name": f"echo-{SENTINEL}",
+                    "description": "",
+                    "scope": "builtin",
+                }
+            ]
+        },
+    )
     out = tmp_path / "live-smoke-echo.json"
 
     assert cli.main(["live-smoke", "--out", str(out), "--base-url", fake_server.base_url]) == 0
     raw = out.read_text(encoding="utf-8")
     data = json.loads(raw)
     assert SENTINEL not in raw
-    assert data["health"]["echo"] == "[REDACTED]"
-    assert data["skills"] == {"count": 0, "sample": [], "http_status": 200}
+    # health 摘要把 echo 字段整个丢弃；catalog 样本里回显的令牌被递归脱敏。
+    assert data["health"] == {"status": "ok", "http_status": 200, "engine": "live"}
+    assert "echo" not in data["health"]
+    assert data["skills"]["count"] == 1
+    assert data["skills"]["http_status"] == 200
+    assert data["skills"]["sample"][0]["name"] == "echo-[REDACTED]"
 
 
 def test_live_smoke_unreachable_records_reachable_false(
@@ -633,3 +667,78 @@ def test_live_smoke_health_non_2xx_is_unreachable_and_skips_catalog(
     assert "503" in data["error"]
     # Health failed → catalog is never attempted, even though a token is present.
     assert [request["path"] for request in fake_server.requests] == ["/health"]
+
+
+def test_live_smoke_sample_uses_shared_normalizer_name_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    fake_server: _FakePilotDeckServer,
+) -> None:
+    monkeypatch.setenv("PILOTDECK_TOKEN", SENTINEL)
+    fake_server.responses["/health"] = (200, {"status": "ok", "engine": "live"})
+    fake_server.responses["/api/skills/list"] = (
+        200,
+        {
+            "items": [
+                {
+                    "slug": "bare",
+                    "description": "D",
+                    "raw": {"path": "/Users/PRIVATE-SENTINEL/bare"},
+                },
+                {"slug": "", "name": "dropped"},
+            ]
+        },
+    )
+    out = tmp_path / "live-smoke.json"
+
+    report = run_live_smoke(out, base_url=fake_server.base_url, timeout=1)
+
+    # 与 upstream/adapter 共用的 public_skill：缺 name 回退 slug、缺 scope 空串、
+    # 非白名单原始字段丢弃（修复 S3 前 cli 样本 name 不回退的值漂移）。
+    assert report["skills"]["sample"] == [
+        {"slug": "bare", "name": "bare", "description": "D", "scope": ""}
+    ]
+    assert report["skills"]["count"] == 1
+    assert "PRIVATE-SENTINEL" not in out.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "https://example.com:3001",
+        "http://example.com:3001",
+        "http://user:{secret}@127.0.0.1:3001",
+        "http://127.0.0.1:3001/?token={secret}",
+        "http://127.0.0.1:3001/#{secret}",
+    ],
+)
+def test_live_smoke_cli_rejects_invalid_base_url_gracefully_without_echo(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    base_url: str,
+) -> None:
+    secret = "synthetic-credential-sentinel-9d2f"
+    monkeypatch.setenv("PILOTDECK_TOKEN", SENTINEL)
+    out = tmp_path / "live-smoke-invalid.json"
+
+    code = cli.main(
+        [
+            "live-smoke",
+            "--out",
+            str(out),
+            "--base-url",
+            base_url.format(secret=secret),
+            "--timeout",
+            "0.2",
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "live-smoke:" in captured.err
+    assert "base_url" in captured.err
+    assert secret not in captured.err + captured.out
+    assert SENTINEL not in captured.err + captured.out
+    assert "Traceback" not in captured.err
+    assert not out.exists()

@@ -8,4 +8,6 @@ PilotDeck 是已安装的本地工作台（`repos/PilotDeck` 只读参考），�
 ## 后果
 
 - 绕过侧车直连 3001 的路径不在门禁内。
-- 令牌仅从环境变量 `PILOTDECK_TOKEN` 读取；不写入任何文件或证据。
+- `HttpPilotDeck` 只接受 loopback 的 http `base_url`（`127.0.0.1` / `localhost` / `::1`），
+  不跟随 HTTP 重定向、不走环境代理；令牌不会离开本机。
+- 令牌仅从环境变量 `PILOTDECK_TOKEN` 读取（没有构造参数）；不写入任何文件或证据。

@@ -1,12 +1,15 @@
 """PilotDeck 上游边界：本机只读 HTTP API 与确定性降级桩。
 
 只做“读”：健康检查与技能目录查询，不写回、不解析 SKILL.md。
-HTTP 访问仅限构造时给出的 ``base_url``（默认本机 127.0.0.1:3001），不访问外网。
+HTTP 访问只允许 loopback 的 ``base_url``（``127.0.0.1`` / ``localhost`` / ``::1``，
+默认本机 127.0.0.1:3001）；非 http scheme、非 loopback 主机、userinfo、query 与
+fragment 一律拒绝。HTTP 重定向不跟随（3xx 视为失败），也不走环境代理，Bearer 不会
+随重定向或代理离开本机。
 
-令牌只从构造参数或环境变量 ``PILOTDECK_TOKEN`` 读取（空串视为无），只放进
-目录调用（``POST /api/skills/list``）的 ``Authorization`` 请求头；绝不进入返回值、
-异常消息或日志。归一化后的技能条目只保留 ``slug/name/description/scope``，
-上游响应中的绝对路径、mtime 与 raw 字段一律丢弃。
+令牌只从环境变量 ``PILOTDECK_TOKEN`` 读取（空串视为无），只放进目录调用
+（``POST /api/skills/list``）的 ``Authorization`` 请求头；绝不进入返回值、异常消息
+或日志。归一化后的技能条目只保留 ``slug/name/description/scope``，上游响应中的
+绝对路径、mtime 与 raw 字段一律丢弃。
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ import os
 from collections.abc import Mapping
 from typing import Any, Protocol, runtime_checkable
 from urllib import error, request
+from urllib.parse import urlsplit
 
 __all__ = [
     "DEFAULT_BASE_URL",
@@ -24,6 +28,7 @@ __all__ = [
     "PilotDeckUnavailable",
     "PilotDeckUpstream",
     "StubPilotDeck",
+    "public_skill",
 ]
 
 DEFAULT_BASE_URL = "http://127.0.0.1:3001"
@@ -31,6 +36,10 @@ TOKEN_ENV = "PILOTDECK_TOKEN"
 
 _SKILL_FIELDS = ("slug", "name", "description", "scope")
 _SCOPE_GROUPS = ("builtin", "user", "project")
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+_LOOPBACK_HELP = (
+    "PilotDeck base_url must be an http loopback URL (127.0.0.1, localhost, or ::1)"
+)
 
 #: 确定性合成技能（验收数据，不是对本机真实目录的复制）。
 _STUB_SKILLS: tuple[dict[str, str], ...] = (
@@ -115,20 +124,28 @@ class StubPilotDeck:
 
 
 class HttpPilotDeck:
-    """只读访问 PilotDeck 本机 HTTP API（``GET /health`` 与 ``POST /api/skills/list``）。"""
+    """只读访问 PilotDeck 本机 HTTP API（``GET /health`` 与 ``POST /api/skills/list``）。
+
+    ``base_url`` 只允许 http 的 loopback 主机（127.0.0.1 / localhost / ::1，端口任意）；
+    userinfo、query、fragment 与其他 scheme/host 都会在构造时抛 ``ValueError``（消息不
+    回显 URL 或凭据）。令牌唯一来源是环境变量 ``PILOTDECK_TOKEN``，没有构造参数。
+    请求不跟随 3xx 重定向、不走环境代理。
+    """
 
     def __init__(
         self,
         base_url: str = DEFAULT_BASE_URL,
         timeout: float = 10,
-        token: str | None = None,
     ) -> None:
-        self.base_url = base_url.rstrip("/")
+        self.base_url = _loopback_base_url(base_url)
         self.timeout = timeout
-        if token is None:
-            token = os.environ.get(TOKEN_ENV, "")
-        token = (token or "").strip()
+        token = (os.environ.get(TOKEN_ENV) or "").strip()
         self._token: str | None = token or None
+        # No redirect handler: a 302 is an error, never a follow-up request.
+        # Empty ProxyHandler: never send the bearer through an environment proxy.
+        self._opener = request.build_opener(
+            request.ProxyHandler({}), _NoRedirectHandler()
+        )
 
     def health(self) -> dict[str, Any]:
         """``GET /health``；成功返回解析后的 JSON 对象。"""
@@ -152,7 +169,7 @@ class HttpPilotDeck:
         raw_items = payload.get("items")
         if isinstance(raw_items, list):
             for raw in raw_items:
-                skill = _normalize_skill(raw)
+                skill = public_skill(raw)
                 if skill is not None:
                     items.append(skill)
         else:
@@ -161,7 +178,7 @@ class HttpPilotDeck:
                 if not isinstance(group, list):
                     continue
                 for raw in group:
-                    skill = _normalize_skill(raw, default_scope=scope)
+                    skill = public_skill(raw, default_scope=scope)
                     if skill is not None:
                         items.append(skill)
 
@@ -190,7 +207,7 @@ class HttpPilotDeck:
 
         http_request = request.Request(url, data=data, headers=headers, method=method)
         try:
-            with request.urlopen(http_request, timeout=self.timeout) as response:
+            with self._opener.open(http_request, timeout=self.timeout) as response:
                 raw = response.read()
         except error.HTTPError as exc:
             # 只报方法/路径/状态码：不读响应体，也不回显请求头。
@@ -215,8 +232,41 @@ class HttpPilotDeck:
         return decoded
 
 
-def _normalize_skill(raw: Any, default_scope: str = "") -> dict[str, str] | None:
-    """把一条上游技能摘要收敛为四字段白名单；缺少非空 slug 的条目丢弃。"""
+class _NoRedirectHandler(request.HTTPRedirectHandler):
+    """Refuse every 3xx instead of following it (urllib then raises HTTPError)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        return None
+
+
+def _loopback_base_url(base_url: str) -> str:
+    """Validate ``base_url`` against the loopback-only rule; never echo its value.
+
+    The error messages are safe to show in a CLI: they describe the rule, not the URL,
+    so userinfo or a token accidentally embedded in the URL cannot leak that way.
+    """
+    if not isinstance(base_url, str):
+        raise ValueError(_LOOPBACK_HELP)
+    try:
+        parts = urlsplit(base_url)
+    except ValueError:
+        raise ValueError(_LOOPBACK_HELP) from None
+    if parts.scheme != "http" or parts.hostname not in _LOOPBACK_HOSTS:
+        raise ValueError(_LOOPBACK_HELP)
+    if parts.username is not None or parts.password is not None:
+        raise ValueError("PilotDeck base_url must not include userinfo")
+    if parts.query or parts.fragment:
+        raise ValueError("PilotDeck base_url must not include a query or fragment")
+    return base_url.rstrip("/")
+
+
+def public_skill(raw: Any, default_scope: str = "") -> dict[str, str] | None:
+    """把一条技能摘要收敛为四字段白名单；缺少非空 slug 的条目丢弃。
+
+    ``name`` 缺失/空时回退 ``slug``；``description`` 非字符串时为 ``""``；
+    ``scope`` 缺失/空时回退 ``default_scope``（默认 ``""``）。这是 upstream /
+    adapter / cli 共用的唯一归一化实现。
+    """
     if not isinstance(raw, Mapping):
         return None
     slug = raw.get("slug")

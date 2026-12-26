@@ -22,6 +22,7 @@ import argparse
 import copy
 import json
 import os
+import sys
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
@@ -57,6 +58,7 @@ from .upstream import (
     HttpPilotDeck,
     PilotDeckUnavailable,
     StubPilotDeck,
+    public_skill,
 )
 
 __all__ = [
@@ -109,9 +111,10 @@ BOUNDARIES = [
     "全部数据为合成数据（含合成手机号），不是真实用户信息，也不是本机 PilotDeck 真实技能目录的复制。",
     "下游为进程内 StubPilotDeck 桩（engine=stub），不访问外网、不调用本机 PilotDeck 服务；不是真实 Agent 调用。",
     "本 demo 为演示级参考实现，非生产系统，非合规认证（不构成合规认证）；未验证真实 Agent、真实 A2A HTTP/SSE 或真实 LLM。",
-    "conformance-cases.json 为独立 oracle 复核保留合成请求快照（含合成手机号），其余证据文件不含原始手机号。",
+    "conformance-cases.json 为独立测试神谕复核保留合成请求快照（含合成手机号），其余证据文件不含原始手机号。",
     "审计账本只写摘要/分级/决定，不含原始载荷；本地 SM3 哈希链无法独自发现整链重写或尾部截断。",
-    "live-smoke 仅只读探测 GET /health 与 POST /api/skills/list；令牌只从环境变量 PILOTDECK_TOKEN 读取，不写入任何输出。",
+    "live-smoke 仅只读探测 GET /health 与 POST /api/skills/list；只允许 loopback 的 http base_url 且不跟随重定向；令牌只从环境变量 PILOTDECK_TOKEN 读取，不写入任何输出。",
+    "A2A skill 的输入字段未做 schema 白名单（v0.1 共享核心限制：input_fields=None，仅 MCP 工具字段受 FIELD_NOT_REGISTERED 校验）；brief handler 只读取 parts[0].data.slug。",
 ]
 
 
@@ -261,7 +264,7 @@ def _summary_markdown(report: dict) -> str:
             f"- 审计账本：{verify['count']} 条记录，verify={str(verify['ok']).lower()}"
             f"（first_bad_seq={verify['first_bad_seq']}）。",
             f"- 一致性用例：`conformance-cases.json`（{counts['cases']} 条，"
-            "schema `acps-r-conformance/v0.1`），供独立 oracle 的 `check-trace` 复核。",
+            "schema `acps-r-conformance/v0.1`），供独立测试神谕的 `check-trace` 复核。",
             "",
             "## 证据文件",
             "",
@@ -274,7 +277,7 @@ def _summary_markdown(report: dict) -> str:
             "## 复跑与独立复核",
             "",
             "```bash",
-            "scripts/verify.sh   # pytest → demo → oracle check-trace → oracle verify-ledger",
+            "scripts/verify.sh   # pytest → demo → 独立测试神谕 check-trace → 独立测试神谕 verify-ledger",
             "```",
             "",
             "## 边界",
@@ -555,28 +558,34 @@ def _redact(value: Any, token: str) -> Any:
 
 
 def _public_sample(catalog: Mapping[str, Any]) -> list[dict[str, str]]:
-    """Keep only the four public skill fields in the live-smoke sample."""
+    """Keep only the four public skill fields in the live-smoke sample.
+
+    Uses the shared :func:`public_skill` normalizer (missing name falls back to slug).
+    """
     sample: list[dict[str, str]] = []
     raw_items = catalog.get("items")
     if not isinstance(raw_items, list):
         return sample
     for item in raw_items:
-        if not isinstance(item, Mapping):
-            continue
-        slug = item.get("slug")
-        if not isinstance(slug, str) or not slug:
-            continue
-        sample.append(
-            {
-                "slug": slug,
-                "name": item["name"] if isinstance(item.get("name"), str) else "",
-                "description": item["description"]
-                if isinstance(item.get("description"), str)
-                else "",
-                "scope": item["scope"] if isinstance(item.get("scope"), str) else "",
-            }
-        )
+        skill = public_skill(item)
+        if skill is not None:
+            sample.append(skill)
     return sample
+
+
+def _health_summary(health: Mapping[str, Any]) -> dict[str, Any]:
+    """Keep only the non-identifying health fields that live-smoke records.
+
+    Deliberately drops pid / instanceId / timestamp / startedAt / installMode and any
+    other extra key the service may return.
+    """
+    status = health.get("status")
+    engine = health.get("engine")
+    return {
+        "status": status if isinstance(status, str) else None,
+        "http_status": 200,
+        "engine": engine if isinstance(engine, str) else None,
+    }
 
 
 def run_live_smoke(
@@ -592,9 +601,9 @@ def run_live_smoke(
     Any occurrence of the token value is defensively redacted from the output.
     """
     out = Path(out_path)
-    out.parent.mkdir(parents=True, exist_ok=True)
     token = _token_from_env()
     client = HttpPilotDeck(base_url, timeout)
+    out.parent.mkdir(parents=True, exist_ok=True)
 
     report: dict[str, Any] = {
         "schema": LIVE_SMOKE_SCHEMA,
@@ -617,7 +626,7 @@ def run_live_smoke(
         )
     else:
         report["reachable"] = True
-        report["health"] = health
+        report["health"] = _health_summary(health)
         if not token:
             report["degraded"] = True
             report["skills"] = None
@@ -690,7 +699,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--base-url",
         default=DEFAULT_BASE_URL,
         metavar="URL",
-        help=f"PilotDeck 本机地址（默认 {DEFAULT_BASE_URL}）",
+        help=(
+            "PilotDeck 本机地址；只允许 http loopback：127.0.0.1 / localhost / ::1"
+            f"（默认 {DEFAULT_BASE_URL}）"
+        ),
     )
     live_parser.add_argument(
         "--timeout",
@@ -722,7 +734,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return 0
     if args.command == "live-smoke":
-        report = run_live_smoke(args.out, base_url=args.base_url, timeout=args.timeout)
+        try:
+            report = run_live_smoke(args.out, base_url=args.base_url, timeout=args.timeout)
+        except ValueError as exc:
+            # Invalid --base-url (non-loopback, userinfo, query, fragment): fail
+            # gracefully with a message that never echoes the URL or its credentials.
+            print(f"live-smoke: {exc}", file=sys.stderr)
+            return 2
         skills = report["skills"]
         count = skills["count"] if isinstance(skills, dict) else None
         print(f"live smoke written to: {args.out}")

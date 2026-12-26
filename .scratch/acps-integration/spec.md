@@ -52,21 +52,27 @@ PilotDeck 的本机技能目录是本地工作台的重要能力面，但对外�
 - `StubPilotDeck`：`health()` → `{"status":"ok","engine":"stub"}`；`list_skills(query="", limit=20)` →
   固定 5 个合成技能（如 `audio-transcription`、`code-review`、`data-analysis`、`document-writer`、`test-runner`），
   支持 query 子串过滤与 limit。记录 calls。
-- `HttpPilotDeck(base_url="http://127.0.0.1:3001", timeout=10, token=None)`：token 缺省从环境变量
-  `PILOTDECK_TOKEN` 读取；`health()` GET `/health`；`list_skills(query="", limit=20)` POST
+- `HttpPilotDeck(base_url="http://127.0.0.1:3001", timeout=10)`：`base_url` 只允许 http 的
+  loopback（`127.0.0.1` / `localhost` / `::1`，端口任意），拒绝 userinfo/query/fragment，
+  不跟随 3xx 重定向、不走环境代理；令牌只从环境变量 `PILOTDECK_TOKEN` 读取（没有构造参数）；
+  `health()` GET `/health`；`list_skills(query="", limit=20)` POST
   `/api/skills/list`，body `{"query": query, "limit": limit}`，`Authorization: Bearer <token>`（有则加）。
   从响应 `items` 或 `builtin` 中归一化；HTTP/网络错误抛 `PilotDeckUnavailable`。
+- 共享归一化 `upstream.public_skill(raw, default_scope="")`：四字段白名单，`name` 缺失回退
+  `slug`、`scope` 缺失回退 `default_scope`（默认空串）；upstream/adapter/cli 三处共用。
 - `PilotDeckACPS(gateway, upstream)`：`register()` 登记能力；`list_skills(...)` → `invoke_mcp_tool`；
   `brief(...)` → `invoke_a2a_skill`；两者传 `declared_classes=("internal",)`。两个能力的 `max_data_class` 均为 `DataClass.SENSITIVE_PERSONAL`（2026-12-26 实施中发现：若设 internal，带合成 contact_phone 会 CLASS_EXCEEDS_CAPABILITY，无法验证默认脱敏；故提升上限并仍声明 normal 数据级别为 internal）。
-  A2A handler 调 `upstream.list_skills(query=slug, limit=50)` 找精确 slug，找不到返回
-  `{"kind":"message", "parts":[{"data": {"found": False}}]}`。
+  A2A handler 调 `upstream.list_skills(query=slug, limit=50)` 找精确 slug，找不到返回与命中同形的
+  A2A Message：`{"kind":"message","messageId":uuid4().hex,"role":"ROLE_AGENT","parts":[{"data":{"found":False,"slug":slug}}]}`；
+  命中为 `{"found":True,"skill":{slug,name,description,scope}}`。MCP `limit` 的 inputSchema 描述默认
+  与公开 `PilotDeckACPS.list_skills(limit=10)` 对齐（10）。
 - 同意：`ConsentGrant(consent_id="consent-pilotdeck-001", subject="operator", grantee=OPERATOR_AIC,
   capability_ids=("pilotdeck.skills.list","pilotdeck.skill.brief"), purposes=("skill-discovery",),
   data_classes=(INTERNAL, SENSITIVE_PERSONAL), allow_raw=False, expires_at="2027-12-31T23:59:59Z")`。
 - 固定 demo 时钟 `datetime(2026,12,26,12,0,tzinfo=timezone.utc)`。
 - CLI `demo --out DIR` 输出同前；`live-smoke --base-url http://127.0.0.1:3001 --out FILE`：
-  无 `PILOTDECK_TOKEN` → `{"degraded": true, "health": ..., "skills": null}`；
-  有 → `{"degraded": false, "health": ..., "skills": {"http_status":200,"count":n,"sample":[...]}}`；
+  无 `PILOTDECK_TOKEN` → `{"degraded": true, "health": {"status","http_status","engine"}, "skills": null}`；
+  有 → `{"degraded": false, "health": {"status","http_status","engine"}, "skills": {"http_status":200,"count":n,"sample":[...]}}`；
   结果里绝不出现 token 字符串。
 
 ## Testing Decisions

@@ -296,7 +296,16 @@ def test_brief_unknown_slug_is_allowed_but_not_found(consented: Flow) -> None:
 
     assert result.allowed is True
     assert result.reason_codes == []
-    assert result.result == {"found": False, "slug": "no-such-skill"}
+    reply = result.result
+    # 未命中与命中分支同形：A2A Message（kind/messageId/role/parts）。
+    assert set(reply) == {"kind", "messageId", "role", "parts"}
+    assert reply["kind"] == "message"
+    assert reply["role"] == "ROLE_AGENT"
+    assert len(reply["messageId"]) == 32
+    uuid.UUID(hex=reply["messageId"])
+    assert len(reply["parts"]) == 1
+    assert reply["parts"][0]["data"] == {"found": False, "slug": "no-such-skill"}
+    assert "skill" not in reply["parts"][0]["data"]
     assert flow.upstream.calls == [("list_skills", {"query": "no-such-skill", "limit": 50})]
     assert len(flow.adapter.agent.calls) == 1
 

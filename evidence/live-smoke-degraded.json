@@ -1,16 +1,13 @@
 {
   "schema": "acps-r-pilotdeck-live-smoke/v0.1",
-  "at": "2026-12-26T03:37:06Z",
+  "at": "2026-12-26T03:52:26Z",
   "base_url": "http://127.0.0.1:3001",
   "reachable": true,
   "degraded": true,
   "health": {
     "status": "ok",
-    "timestamp": "2026-12-26T03:37:06.867Z",
-    "installMode": "npm",
-    "instanceId": "7cdcf8c5-ea6c-4382-8edc-e6ffd4378f3f",
-    "startedAt": "2026-12-26T01:49:43.155Z",
-    "pid": 1189
+    "http_status": 200,
+    "engine": null
   },
   "skills": null,
   "note": "PILOTDECK_TOKEN is not set; /api/skills/list was skipped; health-only degraded smoke."
