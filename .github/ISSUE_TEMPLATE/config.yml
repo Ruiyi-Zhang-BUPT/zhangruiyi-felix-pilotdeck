@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private security report
+    url: https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-pilotdeck/security/advisories/new
+    about: 请勿在公开 issue 披露漏洞；使用 GitHub 私密漏洞报告。

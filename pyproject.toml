@@ -5,9 +5,23 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "zhangruiyi-felix-pilotdeck"
 version = "0.1.0"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Ruiyi Zhang" }]
 description = "ACPs-R sidecar adapter for PilotDeck local refactoring project"
 requires-python = ">=3.12"
 dependencies = []
+
+classifiers = [
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-pilotdeck"
+Repository = "https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-pilotdeck"
 
 [tool.setuptools.packages.find]
 where = ["src"]

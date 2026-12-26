@@ -1,0 +1,15 @@
+LICENSE
+NOTICE
+README.md
+pyproject.toml
+src/pilotdeck_acps/__init__.py
+src/pilotdeck_acps/adapter.py
+src/pilotdeck_acps/cli.py
+src/pilotdeck_acps/upstream.py
+src/zhangruiyi_felix_pilotdeck.egg-info/PKG-INFO
+src/zhangruiyi_felix_pilotdeck.egg-info/SOURCES.txt
+src/zhangruiyi_felix_pilotdeck.egg-info/dependency_links.txt
+src/zhangruiyi_felix_pilotdeck.egg-info/top_level.txt
+tests/test_demo.py
+tests/test_registration.py
+tests/test_skill_flow.py

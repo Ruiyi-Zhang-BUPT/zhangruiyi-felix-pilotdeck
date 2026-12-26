@@ -1,5 +1,7 @@
 # zhangruiyi-felix-pilotdeck
 
+[![CI](https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-pilotdeck/actions/workflows/ci.yml/badge.svg)](https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-pilotdeck/actions/workflows/ci.yml) [![CodeQL](https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-pilotdeck/actions/workflows/codeql.yml/badge.svg)](https://github.com/Ruiyi-Zhang-BUPT/zhangruiyi-felix-pilotdeck/actions/workflows/codeql.yml) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 PilotDeck 的 ACPs-R v0.1 本地旁路适配项目：**不动 PilotDeck、不重启 App**，把本机
 技能目录（MCP `pilotdeck.skills.list`）与技能简介（A2A `pilotdeck.skill.brief`）接到
 共享合规网关 `acps_refactored.ACPsGateway` 后面，由核心统一执行同意、目的、分级、
@@ -158,3 +160,11 @@ CLI 打印不含 URL/凭据的错误并以退出码 2 结束（不写输出文�
   按独立测试神谕输入 schema 保留合成请求快照（含合成手机号），其余证据文件不含原始手机号。
 - `verify.sh` 依赖同程序的 `zhangruiyi-felix-testtools` 仓库与其 `.venv`；找不到时请设置
   `ACPS_TESTTOOLS`（独立测试神谕的 Python 可用 `ACPS_ORACLE_PYTHON` 覆盖）。
+
+## 许可与上游
+
+本仓库原创代码以 **Apache License 2.0** 发布（见 `LICENSE`、`NOTICE`、`CHANGELOG.md`）。
+本仓库是研究原型，不包含上游源码；涉及的上游项目及其许可证（仅作事实说明）：
+DeerFlow（MIT）、ChatDev（Apache-2.0）、PilotDeck（AGPL-3.0-only）。若复用上游代码/素材，请遵守其相应许可证。
+
+安全披露：见 `SECURITY.md`（使用 GitHub 私密漏洞报告）；贡献指南：`CONTRIBUTING.md`。
