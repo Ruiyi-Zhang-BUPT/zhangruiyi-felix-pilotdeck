@@ -6,12 +6,16 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] 正向 list：返回 items（仅 slug/name/description/scope + count/engine），stub 收到掩码电话（能力 max_data_class=SENSITIVE_PERSONAL）
-- [ ] 正向 brief：按精确 slug 返回简介；未知 slug 返回 found:false
-- [ ] 负向：无同意 → CONSENT_MISSING；未登记 actor → ACTOR_NOT_ACTIVE；撤销 → CONSENT_REVOKED；
+- [x] 正向 list：返回 items（仅 slug/name/description/scope + count/engine），stub 收到掩码电话（能力 max_data_class=SENSITIVE_PERSONAL）
+- [x] 正向 brief：按精确 slug 返回简介；未知 slug 返回 found:false
+- [x] 负向：无同意 → CONSENT_MISSING；未登记 actor → ACTOR_NOT_ACTIVE；撤销 → CONSENT_REVOKED；
       下游 calls 为空，deny 审计存在
-- [ ] declared internal 且同意不含 internal → CONSENT_CLASS_MISMATCH；补齐后 allowed
-- [ ] 越界字段 → FIELD_NOT_REGISTERED；审计 verify/trace；账本无原手机号
-- [ ] 既有测试仍绿
+- [x] declared internal 且同意不含 internal → CONSENT_CLASS_MISMATCH；补齐后 allowed
+- [x] 越界字段 → FIELD_NOT_REGISTERED；审计 verify/trace；账本无原手机号
+- [x] 既有测试仍绿
+
+## Comments
+
+- 2026-12-26 lead: 已合并；全量 44 passed。
