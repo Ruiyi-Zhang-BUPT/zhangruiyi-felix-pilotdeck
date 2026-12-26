@@ -10,7 +10,7 @@
 
 **Status:** done
 
-- [x] demo 输出四件套，计数稳定，engine=stub
+- [x] demo 输出五件套（含 trace.json），计数稳定，engine=stub
 - [x] conformance cases 字段对齐 oracle schema 而 JSON 可序列化
 - [x] live-smoke 走环境变量令牌路径；输出不含 token/绝对路径/mtime
 - [x] README/边界/复跑命令就位；`scripts/verify.sh` 可复跑

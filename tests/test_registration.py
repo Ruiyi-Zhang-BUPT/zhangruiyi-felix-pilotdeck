@@ -35,6 +35,7 @@ from pilotdeck_acps.upstream import (
     PilotDeckUnavailable,
     PilotDeckUpstream,
     StubPilotDeck,
+    public_skill,
 )
 
 FIXED_NOW = datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)
@@ -107,6 +108,7 @@ def test_mcp_tool_schema_is_the_public_field_contract(wired) -> None:
     assert set(properties) == {"query", "limit", "contact_phone"}
     assert properties["query"]["type"] == "string"
     assert properties["limit"]["type"] == "integer"
+    assert "10" in properties["limit"]["description"]
     assert properties["contact_phone"]["type"] == "string"
     assert tools[0]["description"]
 
@@ -171,7 +173,7 @@ def test_mcp_handler_defaults_query_and_limit(wired) -> None:
     result = adapter.mcp.call_tool(SKILLS_TOOL_ID, {})
 
     assert result["count"] == 5
-    assert upstream.calls == [("list_skills", {"query": "", "limit": 20})]
+    assert upstream.calls == [("list_skills", {"query": "", "limit": 10})]
 
 
 # ----------------------------------------------------------------- 降级桩行为
@@ -233,6 +235,7 @@ class _FakePilotDeckServer:
     def __init__(self) -> None:
         self.requests: list[dict[str, Any]] = []
         self.responses: dict[str, tuple[int, Any]] = {}
+        self.extra_headers: dict[str, dict[str, str]] = {}
         state = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -255,6 +258,8 @@ class _FakePilotDeckServer:
                 )
                 body = json.dumps(payload).encode("utf-8")
                 self.send_response(status)
+                for header, value in state.extra_headers.get(self.path, {}).items():
+                    self.send_header(header, value)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -333,7 +338,7 @@ def test_http_unreachable_error_never_contains_the_token(monkeypatch) -> None:
 
 def test_http_health_gets_health_endpoint(fake_server: _FakePilotDeckServer) -> None:
     fake_server.responses["/health"] = (200, {"status": "ok"})
-    client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1, token="synthetic")
+    client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1)
 
     assert client.health() == {"status": "ok"}
 
@@ -346,9 +351,11 @@ def test_http_health_gets_health_endpoint(fake_server: _FakePilotDeckServer) -> 
 
 
 def test_http_list_skills_normalizes_items_and_sends_bearer(
+    monkeypatch: pytest.MonkeyPatch,
     fake_server: _FakePilotDeckServer,
 ) -> None:
     sentinel = "synthetic-bearer-sentinel-7f3a9c"
+    monkeypatch.setenv("PILOTDECK_TOKEN", sentinel)
     fake_server.responses["/api/skills/list"] = (
         200,
         {
@@ -379,7 +386,7 @@ def test_http_list_skills_normalizes_items_and_sends_bearer(
             "project": [],
         },
     )
-    client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1, token=sentinel)
+    client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1)
 
     catalog = client.list_skills(query="al", limit=5)
 
@@ -411,7 +418,10 @@ def test_http_list_skills_normalizes_items_and_sends_bearer(
     assert request["body"] == {"query": "al", "limit": 5}
 
 
-def test_http_list_skills_honours_limit_locally(fake_server: _FakePilotDeckServer) -> None:
+def test_http_list_skills_honours_limit_locally(
+    monkeypatch: pytest.MonkeyPatch, fake_server: _FakePilotDeckServer
+) -> None:
+    monkeypatch.delenv("PILOTDECK_TOKEN", raising=False)
     fake_server.responses["/api/skills/list"] = (
         200,
         {
@@ -421,7 +431,7 @@ def test_http_list_skills_honours_limit_locally(fake_server: _FakePilotDeckServe
             ]
         },
     )
-    client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1, token="")
+    client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1)
 
     catalog = client.list_skills(limit=1)
 
@@ -448,14 +458,17 @@ def test_http_empty_token_means_no_authorization(
     monkeypatch.setenv("PILOTDECK_TOKEN", "synthetic-env-sentinel-8b2d")
     fake_server.responses["/api/skills/list"] = (200, {"items": []})
 
-    HttpPilotDeck(base_url=fake_server.base_url, timeout=1, token="").list_skills()
+    monkeypatch.setenv("PILOTDECK_TOKEN", "")
+    HttpPilotDeck(base_url=fake_server.base_url, timeout=1).list_skills()
 
     assert "authorization" not in fake_server.requests[-1]["headers"]
 
 
 def test_http_list_skills_falls_back_to_scope_groups(
+    monkeypatch: pytest.MonkeyPatch,
     fake_server: _FakePilotDeckServer,
 ) -> None:
+    monkeypatch.delenv("PILOTDECK_TOKEN", raising=False)
     fake_server.responses["/api/skills/list"] = (
         200,
         {
@@ -474,7 +487,7 @@ def test_http_list_skills_falls_back_to_scope_groups(
             "projectPath": "/secret/project",
         },
     )
-    client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1, token="")
+    client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1)
 
     catalog = client.list_skills(limit=50)
 
@@ -488,8 +501,10 @@ def test_http_list_skills_falls_back_to_scope_groups(
 
 
 def test_http_empty_items_does_not_resurrect_scope_groups(
+    monkeypatch: pytest.MonkeyPatch,
     fake_server: _FakePilotDeckServer,
 ) -> None:
+    monkeypatch.delenv("PILOTDECK_TOKEN", raising=False)
     fake_server.responses["/api/skills/list"] = (
         200,
         {
@@ -497,6 +512,149 @@ def test_http_empty_items_does_not_resurrect_scope_groups(
             "builtin": [{"slug": "b", "name": "B", "description": "", "scope": "builtin"}],
         },
     )
-    client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1, token="")
+    client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1)
 
     assert client.list_skills(query="nothing") == {"count": 0, "items": [], "engine": "live"}
+
+
+# --------------------------------------------------- loopback 边界与令牌唯一来源
+
+
+def test_http_constructor_accepts_no_token_argument(fake_server: _FakePilotDeckServer) -> None:
+    """令牌唯一来源是环境变量 PILOTDECK_TOKEN，没有构造参数（S2）。"""
+    with pytest.raises(TypeError):
+        HttpPilotDeck(base_url=fake_server.base_url, token="synthetic")  # type: ignore[call-arg]
+
+
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "https://127.0.0.1:3001",
+        "ftp://127.0.0.1:3001",
+        "http://example.com:3001",
+        "http://127.0.0.1.evil.example:3001",
+        "http://localhost.evil.example:3001",
+        "http://[::2]:3001",
+        "http://user:{secret}@127.0.0.1:3001",
+        "http://127.0.0.1:3001/?token={secret}",
+        "http://127.0.0.1:3001/#{secret}",
+    ],
+)
+def test_http_rejects_non_loopback_or_credential_urls_without_echo(base_url: str) -> None:
+    secret = "synthetic-credential-sentinel-4c1e"
+    with pytest.raises(ValueError) as excinfo:
+        HttpPilotDeck(base_url=base_url.format(secret=secret))
+
+    message = str(excinfo.value)
+    assert "base_url" in message
+    assert secret not in message
+    assert "evil.example" not in message
+
+
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "http://127.0.0.1:3001",
+        "http://localhost:3001",
+        "http://LOCALHOST:3001/",
+        "http://[::1]:3001",
+    ],
+)
+def test_http_accepts_loopback_hosts(base_url: str) -> None:
+    client = HttpPilotDeck(base_url=base_url)
+    assert client.base_url == base_url.rstrip("/")
+
+
+def test_http_302_is_not_followed_and_token_never_reaches_redirect_target(
+    monkeypatch: pytest.MonkeyPatch, fake_server: _FakePilotDeckServer
+) -> None:
+    sentinel = "synthetic-bearer-sentinel-7f3a9c"
+    monkeypatch.setenv("PILOTDECK_TOKEN", sentinel)
+    redirect_target = _FakePilotDeckServer()
+    with redirect_target:
+        fake_server.responses["/api/skills/list"] = (302, {"error": "moved"})
+        fake_server.extra_headers["/api/skills/list"] = {
+            "Location": f"{redirect_target.base_url}/elsewhere"
+        }
+        client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1)
+
+        with pytest.raises(PilotDeckUnavailable) as excinfo:
+            client.list_skills()
+
+        assert "302" in str(excinfo.value)
+        assert sentinel not in str(excinfo.value)
+        # 源服务只收到最初那一次 POST；重定向目标服务完全收不到请求（也没有令牌）。
+        assert [request["path"] for request in fake_server.requests] == ["/api/skills/list"]
+        assert redirect_target.requests == []
+
+
+def test_http_redirect_location_is_not_echoed_in_error(
+    monkeypatch: pytest.MonkeyPatch, fake_server: _FakePilotDeckServer
+) -> None:
+    sentinel = "synthetic-bearer-sentinel-7f3a9c"
+    monkeypatch.setenv("PILOTDECK_TOKEN", sentinel)
+    fake_server.responses["/api/skills/list"] = (302, {"error": "moved"})
+    fake_server.extra_headers["/api/skills/list"] = {
+        "Location": f"http://127.0.0.1:1/leak-{sentinel}"
+    }
+    client = HttpPilotDeck(base_url=fake_server.base_url, timeout=1)
+
+    with pytest.raises(PilotDeckUnavailable) as excinfo:
+        client.list_skills()
+
+    message = str(excinfo.value)
+    assert "302" in message
+    assert sentinel not in message
+    assert sentinel not in repr(client)
+
+
+# ------------------------------------------------------------- 共享四字段归一化
+
+
+def test_public_skill_is_the_single_normalizer_with_stable_defaults() -> None:
+    assert public_skill(None) is None
+    assert public_skill("alpha") is None
+    assert public_skill({"name": "No Slug"}) is None
+    assert public_skill({"slug": ""}) is None
+    assert public_skill({"slug": 42}) is None
+
+    # 缺 name → 回退 slug；缺 description/scope → 空串；额外字段全部丢弃。
+    assert public_skill(
+        {"slug": "alpha", "name": "", "description": None, "scope": None, "path": "/secret", "mtime": 1}
+    ) == {"slug": "alpha", "name": "alpha", "description": "", "scope": ""}
+    assert public_skill({"slug": "alpha"}) == {
+        "slug": "alpha",
+        "name": "alpha",
+        "description": "",
+        "scope": "",
+    }
+    # 显式非空字段优先，scope 的组级缺省只在条目没有 scope 时使用。
+    assert public_skill(
+        {"slug": "alpha", "name": "Alpha", "description": "D", "scope": "user"},
+        default_scope="project",
+    ) == {"slug": "alpha", "name": "Alpha", "description": "D", "scope": "user"}
+    assert public_skill(
+        {"slug": "alpha", "name": "Alpha", "description": "D"}, default_scope="project"
+    )["scope"] == "project"
+
+
+def test_mcp_handler_normalizes_via_shared_helper(tmp_path: Path) -> None:
+    class _BareCatalogUpstream(StubPilotDeck):
+        def list_skills(self, query: str = "", limit: int = 20) -> dict[str, Any]:
+            return {
+                "count": 1,
+                "items": [{"slug": "bare", "description": "D", "raw": "secret"}],
+                "engine": "stub",
+            }
+
+    gateway, _ledger = _make_gateway(tmp_path)
+    adapter = PilotDeckACPS(gateway, upstream=_BareCatalogUpstream())
+    adapter.register()
+
+    result = adapter.mcp.call_tool(SKILLS_TOOL_ID, {})
+
+    assert result == {
+        "count": 1,
+        "items": [{"slug": "bare", "name": "bare", "description": "D", "scope": ""}],
+        "engine": "stub",
+    }

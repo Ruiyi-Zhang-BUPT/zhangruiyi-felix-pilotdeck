@@ -24,7 +24,7 @@ from acps_refactored.models import (
     InvocationResult,
 )
 
-from .upstream import PilotDeckUpstream, StubPilotDeck
+from .upstream import PilotDeckUpstream, StubPilotDeck, public_skill
 
 __all__ = [
     "AGENT_AIC",
@@ -71,7 +71,7 @@ _SKILLS_TOOL: dict[str, Any] = {
             },
             "limit": {
                 "type": "integer",
-                "description": "最多返回条数（默认 20）。",
+                "description": "最多返回条数（默认 10）。",
             },
             "contact_phone": {
                 "type": "string",
@@ -214,13 +214,13 @@ class PilotDeckACPS:
     # ----------------------------------------------------------------- 下游 handler
 
     def _handle_skills_list(self, arguments: dict) -> dict[str, Any]:
-        """MCP 下游：只转发 query/limit，并把上游目录收敛为公开三字段。
+        """MCP 下游：只转发 query/limit，并把上游目录收敛为公开四字段。
 
         ``contact_phone``（若经网关脱敏后仍存在）不传给 upstream。
         """
         catalog = self.upstream.list_skills(
             query=arguments.get("query", ""),
-            limit=arguments.get("limit", 20),
+            limit=arguments.get("limit", 10),
         )
         return _normalize_catalog(catalog)
 
@@ -228,38 +228,26 @@ class PilotDeckACPS:
         """A2A 下游：按精确 slug（回退 casefold）从上游目录取安全简介。
 
         命中返回 A2A message 形状（``parts[0]["data"] = {"found": True, "skill": ...}``，
-        skill 仅含 slug/name/description/scope）；未命中返回
-        ``{"found": False, "slug": slug}``。绝对路径、mtime、raw 等字段不会出现。
+        skill 仅含 slug/name/description/scope）；未命中返回同形的 A2A message
+        （``kind="message"``、``role="ROLE_AGENT"``、``parts[0]["data"] =
+        {"found": False, "slug": slug}``）。绝对路径、mtime、raw 等字段不会出现。
         """
         slug = _message_slug(message)
         catalog = self.upstream.list_skills(query=slug, limit=50)
         skill = _find_skill(catalog, slug)
         if skill is None:
-            return {"found": False, "slug": slug}
+            return {
+                "kind": "message",
+                "messageId": uuid.uuid4().hex,
+                "role": "ROLE_AGENT",
+                "parts": [{"data": {"found": False, "slug": slug}}],
+            }
         return {
             "kind": "message",
             "messageId": uuid.uuid4().hex,
             "role": "ROLE_AGENT",
             "parts": [{"data": {"found": True, "skill": skill}}],
         }
-
-
-def _public_skill(raw: Any) -> dict[str, str] | None:
-    """把一条技能摘要收敛为四字段白名单；没有非空字符串 slug 的条目返回 None。"""
-    if not isinstance(raw, Mapping):
-        return None
-    slug = raw.get("slug")
-    if not isinstance(slug, str) or not slug:
-        return None
-    name = raw.get("name")
-    description = raw.get("description")
-    scope = raw.get("scope")
-    return {
-        "slug": slug,
-        "name": name if isinstance(name, str) and name else slug,
-        "description": description if isinstance(description, str) else "",
-        "scope": scope if isinstance(scope, str) else "",
-    }
 
 
 def _normalize_catalog(raw: Any) -> dict[str, Any]:
@@ -270,7 +258,7 @@ def _normalize_catalog(raw: Any) -> dict[str, Any]:
         raw_items = raw.get("items")
         if isinstance(raw_items, list):
             for entry in raw_items:
-                skill = _public_skill(entry)
+                skill = public_skill(entry)
                 if skill is not None:
                     items.append(skill)
         engine = raw.get("engine")
@@ -291,7 +279,7 @@ def _find_skill(catalog: Any, slug: str) -> dict[str, str] | None:
     skills = [
         skill
         for entry in raw_items
-        if (skill := _public_skill(entry)) is not None
+        if (skill := public_skill(entry)) is not None
     ]
     for skill in skills:
         if skill["slug"] == slug:
