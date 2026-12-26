@@ -4,17 +4,17 @@
 80 passed in 8.72s
 
 == demo ==
-demo evidence written to: /Users/likeruiyi/Documents/deepseek-harness/default-workspace/.worktrees/zhangruiyi-felix-pilotdeck/t04/evidence/demo
+demo evidence written to: /Users/likeruiyi/Documents/deepseek-harness/default-workspace/zhangruiyi-felix-acps-program/zhangruiyi-felix-pilotdeck/evidence/demo
 cases=4 allowed=2 denied=2 masked=2
 ledger verify: ok=True count=4 first_bad_seq=None
 
 == oracle check-trace ==
 check-trace: PASS (4/4 cases matched, 0 field mismatch(es))
-check-trace: wrote /Users/likeruiyi/Documents/deepseek-harness/default-workspace/.worktrees/zhangruiyi-felix-pilotdeck/t04/evidence/oracle/check-trace.json
+check-trace: wrote /Users/likeruiyi/Documents/deepseek-harness/default-workspace/zhangruiyi-felix-acps-program/zhangruiyi-felix-pilotdeck/evidence/oracle/check-trace.json
 
 == oracle verify-ledger ==
 verify-ledger: ok=True count=4 first_bad_seq=None
 verify-ledger: PASS (4 records, chain intact)
-verify-ledger: wrote /Users/likeruiyi/Documents/deepseek-harness/default-workspace/.worktrees/zhangruiyi-felix-pilotdeck/t04/evidence/oracle/verify-ledger.json
+verify-ledger: wrote /Users/likeruiyi/Documents/deepseek-harness/default-workspace/zhangruiyi-felix-acps-program/zhangruiyi-felix-pilotdeck/evidence/oracle/verify-ledger.json
 
 == verify: PASS ==
