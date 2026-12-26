@@ -12,7 +12,7 @@
       "decision": "allow",
       "event_type": "interaction.decision",
       "forwarded_digest": "06cefd064b1a8c747b20482e2e34b043345f41a38d506fe703d4f7cfe5b3c1b8",
-      "hash": "66d237ad561e7adea77aab5111cfc04c654e31757a0ae88c5c9d954302b08e66",
+      "hash": "385d5195764b89a26ec09d615c7e88632d1ad94456031f3f9926b8b480683cac",
       "masked": true,
       "obligations": [
         "AUDIT",
@@ -25,7 +25,7 @@
       "request_digest": "52a1b41bddbecce56ddd9d5a84a6dfd96f5dd59477badc4f37d6a53b10003e50",
       "seq": 1,
       "trace_id": "demo-pilotdeck-list-allow",
-      "ts": "2026-12-26T03:37:04Z"
+      "ts": "2026-12-26T03:37:42Z"
     }
   ],
   "demo-pilotdeck-list-deny": [
@@ -41,10 +41,10 @@
       "decision": "deny",
       "event_type": "interaction.decision",
       "forwarded_digest": null,
-      "hash": "aa591d602eb4fce437b8578fe818a8e261258ae107346732770c02d236b3940f",
+      "hash": "c3e9ee62c5517e30880c0665098a271bab6ba305300c98ddc1c5ab08e8102a9f",
       "masked": false,
       "obligations": [],
-      "prev_hash": "66d237ad561e7adea77aab5111cfc04c654e31757a0ae88c5c9d954302b08e66",
+      "prev_hash": "385d5195764b89a26ec09d615c7e88632d1ad94456031f3f9926b8b480683cac",
       "purpose": "skill-discovery",
       "reasons": [
         "CONSENT_MISSING"
@@ -52,7 +52,7 @@
       "request_digest": "52a1b41bddbecce56ddd9d5a84a6dfd96f5dd59477badc4f37d6a53b10003e50",
       "seq": 2,
       "trace_id": "demo-pilotdeck-list-deny",
-      "ts": "2026-12-26T03:37:04Z"
+      "ts": "2026-12-26T03:37:42Z"
     }
   ],
   "demo-pilotdeck-brief-allow": [
@@ -67,23 +67,23 @@
       ],
       "decision": "allow",
       "event_type": "interaction.decision",
-      "forwarded_digest": "df2581b1833f083d89459007312838b6513592f36fe1932f10ec2ae6650cfeb7",
-      "hash": "1d7c5751978b205332be44889ee61bf5124a3c66f281526cb973de3386fdde46",
+      "forwarded_digest": "d9cacb4aa6b81c99d31a28598dcfae2f0cf8e99e0d1741aa71bb5cc435119b55",
+      "hash": "978d4906112c4dce5a94eb1779d822c0458fac8905c5d7230895c25f92380018",
       "masked": true,
-      "message_id": "d20d875d90734581aaac93a898e5a9a7",
+      "message_id": "92b7061255074da3861a2cd7a74db3e8",
       "obligations": [
         "AUDIT",
         "RETENTION",
         "MASK"
       ],
-      "prev_hash": "aa591d602eb4fce437b8578fe818a8e261258ae107346732770c02d236b3940f",
+      "prev_hash": "c3e9ee62c5517e30880c0665098a271bab6ba305300c98ddc1c5ab08e8102a9f",
       "purpose": "skill-discovery",
       "reasons": [],
-      "request_digest": "1a98762a64d34e18faac36b7772a1fc33f16910f85a079fe1f92b4ea232079c1",
+      "request_digest": "e20582135e84f1635709011da7aac65dd91acaafb1145a9835fafc236018ba43",
       "seq": 3,
       "task_id": null,
       "trace_id": "demo-pilotdeck-brief-allow",
-      "ts": "2026-12-26T03:37:04Z"
+      "ts": "2026-12-26T03:37:42Z"
     }
   ],
   "demo-pilotdeck-list-revoked-deny": [
@@ -99,10 +99,10 @@
       "decision": "deny",
       "event_type": "interaction.decision",
       "forwarded_digest": null,
-      "hash": "a3963dbacbba2ac82d61b21bea8c3ab6912bb119675a2ad72db5e89a223ffe16",
+      "hash": "4e395c1d65298ac1d65767f8b1c5066666a8793c846bed4f01c098620c4721e7",
       "masked": false,
       "obligations": [],
-      "prev_hash": "1d7c5751978b205332be44889ee61bf5124a3c66f281526cb973de3386fdde46",
+      "prev_hash": "978d4906112c4dce5a94eb1779d822c0458fac8905c5d7230895c25f92380018",
       "purpose": "skill-discovery",
       "reasons": [
         "CONSENT_REVOKED"
@@ -110,7 +110,7 @@
       "request_digest": "52a1b41bddbecce56ddd9d5a84a6dfd96f5dd59477badc4f37d6a53b10003e50",
       "seq": 4,
       "trace_id": "demo-pilotdeck-list-revoked-deny",
-      "ts": "2026-12-26T03:37:04Z"
+      "ts": "2026-12-26T03:37:42Z"
     }
   ]
 }
