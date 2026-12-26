@@ -57,7 +57,7 @@ PilotDeck 的本机技能目录是本地工作台的重要能力面，但对外�
   `/api/skills/list`，body `{"query": query, "limit": limit}`，`Authorization: Bearer <token>`（有则加）。
   从响应 `items` 或 `builtin` 中归一化；HTTP/网络错误抛 `PilotDeckUnavailable`。
 - `PilotDeckACPS(gateway, upstream)`：`register()` 登记能力；`list_skills(...)` → `invoke_mcp_tool`；
-  `brief(...)` → `invoke_a2a_skill`；两者传 `declared_classes=("internal",)`。
+  `brief(...)` → `invoke_a2a_skill`；两者传 `declared_classes=("internal",)`。两个能力的 `max_data_class` 均为 `DataClass.SENSITIVE_PERSONAL`（2026-12-26 实施中发现：若设 internal，带合成 contact_phone 会 CLASS_EXCEEDS_CAPABILITY，无法验证默认脱敏；故提升上限并仍声明 normal 数据级别为 internal）。
   A2A handler 调 `upstream.list_skills(query=slug, limit=50)` 找精确 slug，找不到返回
   `{"kind":"message", "parts":[{"data": {"found": False}}]}`。
 - 同意：`ConsentGrant(consent_id="consent-pilotdeck-001", subject="operator", grantee=OPERATOR_AIC,

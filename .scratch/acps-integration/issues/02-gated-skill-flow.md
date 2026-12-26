@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] 正向 list：返回 items（仅 slug/name/description/scope + count/engine），stub 收到掩码电话
+- [ ] 正向 list：返回 items（仅 slug/name/description/scope + count/engine），stub 收到掩码电话（能力 max_data_class=SENSITIVE_PERSONAL）
 - [ ] 正向 brief：按精确 slug 返回简介；未知 slug 返回 found:false
 - [ ] 负向：无同意 → CONSENT_MISSING；未登记 actor → ACTOR_NOT_ACTIVE；撤销 → CONSENT_REVOKED；
       下游 calls 为空，deny 审计存在

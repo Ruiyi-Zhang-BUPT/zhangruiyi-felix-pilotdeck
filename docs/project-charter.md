@@ -30,8 +30,8 @@ PilotDeck 是一个本地 AI 开发工作台，技能（skills）目录里包含
 
 | 能力 id | 绑定 | 用途 | 最高级别 | 原值 | 输入字段 |
 |---|---|---|---|---|---|
-| `pilotdeck.skills.list` | MCP | `skill-discovery` | `internal` | 否（默认 MASK） | `query`, `limit`, `contact_phone` |
-| `pilotdeck.skill.brief` | A2A | `skill-discovery` | `internal` | 否（默认 MASK） | 消息 `parts[].data` 含 `slug`、可选 `contact_phone` |
+| `pilotdeck.skills.list` | MCP | `skill-discovery` | `sensitive_personal` | 否（默认 MASK） | `query`, `limit`, `contact_phone` |
+| `pilotdeck.skill.brief` | A2A | `skill-discovery` | `sensitive_personal` | 否（默认 MASK） | 消息 `parts[].data` 含 `slug`、可选 `contact_phone` |
 
 - 智能体 AIC：`1.2.156.3088.1.1.34C2.478BE1.3GF548.0JTR`（demo）；操作者 AIC：
   `1.2.156.3088.1.1.34C2.478BDF.3GF600.1BZJ`；ARSP salt `0x1234`。
@@ -54,7 +54,7 @@ PilotDeck 是一个本地 AI 开发工作台，技能（skills）目录里包含
 - 默认拒绝（能力/身份/同意 × 目的 × 级别 × 字段）。
 - 应隐尽隐：`contact_phone` 为合成手机号时检测为 `sensitive_personal` → MASK；账本不含原值。
 - 留痕与溯源：允许/拒绝均有 `interaction.decision`，SM3 哈希链可 verify，trace_id 可查。
-- 数据分级：技能元数据按 `internal` 声明（`declared_classes` 经 gateway 扩展传入），同意必须覆盖。
+- 数据分级：技能元数据按 `internal` 声明（`declared_classes` 经 gateway 扩展传入）；能力 `max_data_class=sensitive_personal` 以允许可选的合成 `contact_phone` 并被默认脱敏。同意必须同时覆盖 internal 与 sensitive_personal。
 
 ## 6. 验收标准
 
