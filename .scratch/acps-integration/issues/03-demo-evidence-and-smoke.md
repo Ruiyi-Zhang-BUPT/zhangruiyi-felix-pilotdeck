@@ -8,10 +8,14 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] demo 输出四件套，计数稳定，engine=stub
-- [ ] conformance cases 字段对齐 oracle schema 而 JSON 可序列化
-- [ ] live-smoke 走环境变量令牌路径；输出不含 token/绝对路径/mtime
-- [ ] README/边界/复跑命令就位；`scripts/verify.sh` 可复跑
-- [ ] pytest 仍全绿
+- [x] demo 输出四件套，计数稳定，engine=stub
+- [x] conformance cases 字段对齐 oracle schema 而 JSON 可序列化
+- [x] live-smoke 走环境变量令牌路径；输出不含 token/绝对路径/mtime
+- [x] README/边界/复跑命令就位；`scripts/verify.sh` 可复跑
+- [x] pytest 仍全绿
+
+## Comments
+
+- 2026-12-26 lead: 已合并；56 passed；check-trace 4/4；verify-ledger OK；live-smoke 127.0.0.1:3001 实测（有 token）成功，无 token 降级通过。
